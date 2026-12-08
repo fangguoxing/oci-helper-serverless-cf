@@ -29,6 +29,20 @@ jobs:
           target_repo_token: ${{ secrets.GITHUB_TOKEN }}
           test_mode: false
 
+      - name: Restore own D1 database_id
+        env:
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+        run: |
+          if [ -z "$D1_DATABASE_ID" ]; then echo "D1_DATABASE_ID secret is empty, skipping"; exit 0; fi
+          sed -i 's/^database_id = ".*"/database_id = "'"$D1_DATABASE_ID"'"/' wrangler.toml
+          if ! git diff --quiet -- wrangler.toml; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add wrangler.toml
+            git commit -m "chore: restore own D1 database_id after upstream sync"
+            git push
+          fi
+
       - name: Sync check
         if: failure()
         run: |
